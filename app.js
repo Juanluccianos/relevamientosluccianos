@@ -322,7 +322,7 @@ function redibujoSuave(dibujar) {
 
 /* ---- Pantallas rápidas: el inicio y la salud muestran al instante lo último que se vio y se actualizan solas
    de fondo (si llegó algo nuevo, la pantalla se vuelve a dibujar). Se guarda en este navegador, por persona. ---- */
-const RAPIDAS = /^\/api\/(informes|resumen|locales)(\?|$)/;
+const RAPIDAS = /^\/api\/(informes|resumen|locales|admin\/salud)(\?|$)/;
 const RAPIDA_FRESCA_MS = 15000;
 const rapidaEnCurso = new Set();
 let rapidaRedibujo = null;
@@ -2080,11 +2080,41 @@ const ROL = { admin: 'Administrador', jefe: 'Jefe', supervisor: 'Supervisor' };
 
 /* ================================================================ vistas: admin */
 
+// Salud (bloque común saludHtml): fotos en Drive, conexión con el portal y datos cargados
+async function adminSaludRel() {
+  return {
+    html: '<div id="salud-rel" style="margin-top:14px"><p class="sub">Cargando…</p></div>',
+    async montar(app) {
+      const cont = $('#salud-rel', app);
+      let s;
+      try { s = await api('/api/admin/salud'); } catch (e) { cont.innerHTML = `<p class="txt-critico">${esc(e.message)}</p>`; return; }
+      cont.innerHTML = saludHtml([
+        { titulo: 'Conexiones', filas: [
+          { ok: !!s.fotos_modo, t: 'Fotos en Google Drive', det: s.fotos_modo ? `Por ${esc(s.fotos_modo)} · ${s.fotos} fotos guardadas` : 'Todavía no está configurada la carpeta de fotos', accion: '<button class="btn chico" id="salud-drive">Probar</button>' },
+          { ok: s.portal && s.personas_portal, t: 'Portal de Herramientas', det: 'Login único y personas con acceso a la app', err: !s.portal ? 'Falta la conexión ACCESO en el Worker' : !s.personas_portal ? 'Falta la conexión ACCESO_DB en el Worker' : '' },
+        ] },
+        { titulo: 'Datos', filas: [
+          { ok: s.locales > 0, t: 'Locales', det: `${s.locales} activos` },
+          { ok: s.items > 0, t: 'Checklist', det: `${s.items} ítems` },
+          { ok: true, t: 'Relevamientos', det: `${s.relevamientos_mes} en ${esc(s.periodo)}${s.ultimo_relevamiento ? ` · el último, ${esc(String(s.ultimo_relevamiento).slice(0, 10))}` : ''} · ${s.personas} personas activas` },
+        ] },
+      ], `Versión ${esc(s.version)}`);
+      $('#salud-drive', cont).onclick = async ev => {
+        const b = ev.currentTarget; b.disabled = true;
+        try { const r = await api('/api/admin/drive'); toast(`Drive OK (${r.modo})`); } catch (e) { toast('Drive no conecta: ' + e.message); }
+        b.disabled = false;
+      };
+    }
+  };
+}
+
 async function vAdmin() {
   if (!esJefe()) { location.hash = '#/'; return null; }
   // Los usuarios y sus roles se manejan en el portal de Herramientas
-  const tab = S.adminTab === 'checklist' ? 'checklist' : 'locales';
-  const vistas = { locales: adminLocales, checklist: adminChecklist };
+  // Salud: solo administradores (los jefes ven Locales y Checklist)
+  const esAdm = S.user?.role === 'admin';
+  const tab = S.adminTab === 'checklist' ? 'checklist' : (S.adminTab === 'salud' && esAdm ? 'salud' : 'locales');
+  const vistas = { locales: adminLocales, checklist: adminChecklist, salud: adminSaludRel };
   const v = await vistas[tab]();
 
   return {
@@ -2092,11 +2122,11 @@ async function vAdmin() {
     atras: '#/cuenta',
     html: `
       <div class="tabs" role="tablist">
-        ${[['locales', 'Locales', ICON.locales], ['checklist', 'Checklist', ICON.tareas]].map(([k, t, i]) =>
+        ${[['locales', 'Locales', ICON.locales], ['checklist', 'Checklist', ICON.tareas], ...(esAdm ? [['salud', 'Salud', ICON.nube]] : [])].map(([k, t, i]) =>
           `<button role="tab" data-tab="${k}" class="${tab === k ? 'activo' : ''}" aria-selected="${tab === k}">${i}<span>${t}</span></button>`).join('')}
       </div>
       ${v.html}
-      <div class="drive-card">
+      ${tab === 'salud' ? '' : `<div class="drive-card">
         <span class="drive-ico">${ICON.resumen}</span>
         <div><strong>Historial de Linkup</strong><p class="sub">Importá los relevamientos anteriores desde el archivo convertido.</p></div>
         <button class="btn chico" id="hist-importar">Importar</button>
@@ -2105,10 +2135,10 @@ async function vAdmin() {
         <span class="drive-ico">${ICON.nube}</span>
         <div><strong>Fotos en Drive</strong><p class="sub" id="drive-estado">Comprobá que las fotos se estén guardando.</p></div>
         <button class="btn chico" id="drive-probar">Probar</button>
-      </div>`,
+      </div>`}`,
     montar(app) {
       $$('[data-tab]', app).forEach(b => b.onclick = () => { S.adminTab = b.dataset.tab; render(); });
-      $('#drive-probar').onclick = async ev => {
+      if ($('#drive-probar')) $('#drive-probar').onclick = async ev => {
         const est = $('#drive-estado');
         ev.currentTarget.disabled = true;
         est.textContent = 'Probando…';
@@ -2120,7 +2150,7 @@ async function vAdmin() {
         }
         ev.currentTarget.disabled = false;
       };
-      $('#hist-importar').onclick = abrirImportarHistorial;
+      if ($('#hist-importar')) $('#hist-importar').onclick = abrirImportarHistorial;
       v.montar(app);
     }
   };
@@ -3300,7 +3330,7 @@ function avisoMudanza(enCola, enBorrador) {
 /* ---- Aviso de versión nueva (igual en todas las herramientas): si mientras la app está abierta se publica una
    versión nueva, aparece abajo "Hay una versión nueva" con el botón Actualizar. Se revisa cada 5 minutos y al volver a la pestaña. ---- */
 (function avisoVersionNueva() {
-  const APP = 'Relevamientos', MODO = 'sw', BUILD = 'relevamientos-v26';   // BUILD = nombre de la versión de esta copia (el mismo que CACHE en sw.js)
+  const APP = 'Relevamientos', MODO = 'sw', BUILD = 'relevamientos-v27';   // BUILD = nombre de la versión de esta copia (el mismo que CACHE en sw.js)
   let mostrado = false, base = null;
   async function hayNueva() {
     if (MODO === 'v') {
@@ -3354,3 +3384,101 @@ function avisoMudanza(enCola, enBorrador) {
   setInterval(revisar, 5 * 60e3);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') revisar(); });
 })();
+
+// ===========================================================================
+//  Configuración → Salud e IA — BLOQUE COMÚN (igual en todas las apps; copiar tal cual)
+//  saludHtml(bloques, pie): bloques = [{ titulo, filas: [{ ok, t, det, accion, err }] }]
+//  iaHtml(g, { extras, porSociedad }): g = respuesta de /salud de gemini-luccianos para esta app
+// ===========================================================================
+function cfgEstilos() {
+  if (document.getElementById('cfg-comun')) return;
+  document.head.insertAdjacentHTML('beforeend', `<style id="cfg-comun">
+  .cfg { --c-line: var(--line, #e5e3de); --c-mut: var(--muted, var(--mute, var(--ink-soft, #6c6a62))); --c-txt: var(--text, var(--ink, #1c1b16));
+    --c-ok: var(--pos, #1f7a45); --c-okbg: var(--pos-bg, #e6f2ea); --c-neg: var(--neg, #b42318);
+    --c-warn: var(--warn, #a15c07); --c-warnbg: var(--warn-bg, #fdf1dc); --c-s2: var(--surface-2, var(--paper-2, #f0efeb)); --c-s: var(--surface, var(--white, #fff));
+    color: var(--c-txt); }
+  .cfg-t { font-size: 11.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--c-mut); margin: 22px 0 6px; }
+  .cfg-t:first-child { margin-top: 2px; }
+  .cfg-f { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 11px 4px; border-top: 1px solid var(--c-line); }
+  .cfg-f:first-of-type { border-top: 0; }
+  .cfg-f b { font-weight: 600; }
+  .cfg-d { font-size: 12.5px; color: var(--c-mut); margin-top: 1px; }
+  .cfg-e { font-size: 12.5px; color: var(--c-neg); margin-top: 3px; }
+  .cfg-a { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .cfg-b { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; justify-self: start; white-space: nowrap; }
+  .cfg-b::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .cfg-b.ok { color: var(--c-ok); background: var(--c-okbg); }
+  .cfg-b.no { color: var(--c-warn); background: var(--c-warnbg); }
+  .cfg-pie { font-size: 12px; color: var(--c-mut); margin-top: 14px; }
+  .cfg-k { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .cfg-k > div { border: 1px solid var(--c-line); border-radius: 12px; padding: 12px 14px; background: var(--c-s); }
+  .cfg-k small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--c-mut); }
+  .cfg-k strong { display: block; font-size: 22px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .cfg-k span { font-size: 12px; color: var(--c-mut); }
+  .cfg-tw { overflow-x: auto; border: 1px solid var(--c-line); border-radius: 12px; }
+  .cfg-tb { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .cfg-tb th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: var(--c-mut); background: var(--c-s2); padding: 8px 10px; white-space: nowrap; }
+  .cfg-tb td { padding: 9px 10px; border-top: 1px solid var(--c-line); vertical-align: top; }
+  .cfg-tb .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cfg-tb tr.esta td { background: color-mix(in srgb, var(--c-okbg) 55%, transparent); }
+  .cfg-tb tr.tot td { font-weight: 700; }
+  .cfg-tb small { display: block; color: var(--c-mut); font-size: 11.5px; }
+  .cfg-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .cfg-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line, #e5e3de); margin: 0 0 16px; }
+  .cfg-tabs button { border: 0; background: none; padding: 9px 12px; font: inherit; font-weight: 600; font-size: 14px; color: var(--muted, var(--ink-soft, #6c6a62)); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .cfg-tabs button.on { color: var(--text, var(--ink, #1c1b16)); border-bottom-color: var(--accent, #4f7a28); }
+  @media (max-width: 640px) { .cfg-f { grid-template-columns: 80px minmax(0, 1fr); } .cfg-a { grid-column: 2; justify-content: flex-start; } }
+  </style>`);
+}
+const cfgEsc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Salud: bloques cortos, una línea por conexión o dato. det/err pueden traer HTML armado por la app (ya escapado).
+function saludHtml(bloques, pie = '') {
+  cfgEstilos();
+  return `<div class="cfg">${bloques.filter(b => b && b.filas.some(Boolean)).map(b => `<div class="cfg-t">${cfgEsc(b.titulo)}</div>
+    ${b.filas.filter(Boolean).map(f => `<div class="cfg-f"><span class="cfg-b ${f.ok ? 'ok' : 'no'}">${f.ok ? 'OK' : (f.txtNo || 'Falta')}</span>
+      <div><b>${cfgEsc(f.t)}</b>${f.det ? `<div class="cfg-d">${f.det}</div>` : ''}${f.err ? `<div class="cfg-e">${f.err}</div>` : ''}</div><div class="cfg-a">${f.accion || ''}</div></div>`).join('')}`).join('')}
+    ${pie ? `<div class="cfg-pie">${pie}</div>` : ''}</div>`;
+}
+const cfgUSD = (v) => 'US$ ' + (Number(v) || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const CFG_MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const cfgMes = (m) => { const [y, mm] = String(m).split('-'); return `${CFG_MES[Number(mm) - 1] || mm} ${String(y).slice(2)}`; };
+const CFG_MODELO = { disponible: ['Disponible', 'ok'], enfermo: ['En pausa por fallas', 'no'], en_pausa_por_minuto: ['En pausa un minuto', 'no'], sin_credito: ['Sin crédito', 'no'], no_disponible: ['No disponible', 'no'], cuota_diaria_agotada: ['Cuota del día agotada', 'no'], sin_cuota_gratuita: ['Sin cuota gratis', 'no'] };
+// Pestaña IA: lo que gasta esta app y todas, mes a mes, y los modelos en uso (todo sale de gemini-luccianos)
+function iaHtml(g, { extras = [], porSociedad = null } = {}) {
+  cfgEstilos();
+  if (!g) return '<div class="cfg"><p class="cfg-d">Esta app no está conectada al servicio de lectura con IA.</p></div>';
+  if (g.error) return `<div class="cfg"><p class="cfg-e">${cfgEsc(g.error)}</p></div>`;
+  const p = g.pago || {};
+  const hoy = new Date();
+  const meses = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - 5 + i, 1)).toISOString().slice(0, 7));
+  const apps = new Map();
+  for (const h of p.historial || []) {
+    const a = apps.get(h.app) || (apps.set(h.app, { nombre: h.app, esta: !!h.es_esta, meses: {} }), apps.get(h.app));
+    a.esta = a.esta || !!h.es_esta; a.meses[h.mes] = h;
+  }
+  const filasApps = [...apps.values()].sort((a, b) => (b.esta - a.esta) || ((b.meses[p.mes]?.usd || 0) - (a.meses[p.mes]?.usd || 0)));
+  const tabla = (titulo, nombreCol, filas) => {
+    if (!filas.length) return '';
+    const tm = (m) => filas.reduce((s, f) => s + (Number(f.meses[m]?.usd) || 0), 0);
+    return `<div class="cfg-t">${cfgEsc(titulo)}</div><div class="cfg-tw"><table class="cfg-tb"><thead><tr><th>${cfgEsc(nombreCol)}</th>${meses.map(m => `<th class="n">${cfgMes(m)}</th>`).join('')}</tr></thead><tbody>
+      ${filas.map(f => `<tr class="${f.esta ? 'esta' : ''}"><td><b>${cfgEsc(f.nombre)}</b>${f.esta ? '<small>esta app</small>' : ''}</td>${meses.map(m => `<td class="n">${f.meses[m] ? cfgUSD(f.meses[m].usd) : '<span style="color:var(--c-mut)">—</span>'}</td>`).join('')}</tr>`).join('')}
+      ${filas.length > 1 ? `<tr class="tot"><td>Total</td>${meses.map(m => `<td class="n">${filas.some(f => f.meses[m]) ? cfgUSD(tm(m)) : '<span style="color:var(--c-mut)">—</span>'}</td>`).join('')}</tr>` : ''}</tbody></table></div>`;
+  };
+  const modelos = (g.cadena_preciso || []).filter(m => m && m.modelo);
+  return `<div class="cfg">
+    <div class="cfg-k">
+      <div><small>Esta app este mes</small><strong>${cfgUSD(p.gasto_app_usd)}</strong><span>${cfgEsc(p.app_nombre || '')}</span></div>
+      <div><small>Todas las apps</small><strong>${cfgUSD(p.gastado_usd)}</strong><span>${p.proyeccion_usd != null ? 'proyección del mes ' + cfgUSD(p.proyeccion_usd) : 'en el mes'}</span></div>
+      <div><small>Tope mensual</small><strong>${p.tope_usd != null ? cfgUSD(p.tope_usd) : '—'}</strong><span>${p.porcentaje != null ? `usado ${p.porcentaje}%` : 'entre todas las apps'}</span></div>
+      <div><small>Costo por lectura</small><strong>${p.costo_promedio_usd != null ? cfgUSD(p.costo_promedio_usd) : '—'}</strong><span>promedio del mes</span></div>
+    </div>
+    ${porSociedad ? tabla('Esta app, por sociedad', 'Sociedad', porSociedad) : ''}
+    ${tabla('Todas las apps, mes a mes', 'App', filasApps)}
+    <div class="cfg-t">Modelos en uso · se prueban en este orden</div>
+    ${modelos.length ? `<div class="cfg-tw"><table class="cfg-tb"><thead><tr><th>Modelo</th><th>Estado</th><th class="n">Llamadas hoy</th><th class="n">Errores hoy</th></tr></thead><tbody>
+      ${modelos.map(m => { const [t, c] = CFG_MODELO[m.estado] || [m.estado, 'no']; return `<tr><td><span class="cfg-mono">${cfgEsc(m.modelo)}</span><small>${cfgEsc(m.familia || '')}</small></td>
+        <td><span class="cfg-b ${c}">${cfgEsc(t)}</span>${m.hasta_ar ? `<small>hasta las ${cfgEsc(m.hasta_ar)}</small>` : ''}${m.estado !== 'disponible' && m.ultimo_error ? `<small>${cfgEsc(String(m.ultimo_error).slice(0, 100))}</small>` : ''}</td>
+        <td class="n">${m.llamadas_hoy || 0}</td><td class="n">${m.errores_hoy || 0}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="cfg-d">Sin datos de los modelos.</p>'}
+    <div class="cfg-pie">${extras.filter(Boolean).map(([k, v]) => `${cfgEsc(k)}: <b>${cfgEsc(v)}</b>`).join(' · ')}${extras.length ? '<br>' : ''}En dólares, como cobra el servicio. El tope es compartido entre todas las apps.</div>
+  </div>`;
+}
