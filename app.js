@@ -874,6 +874,8 @@ function nav() {
   const cuenta = h.startsWith('#/cuenta');
   return `<nav class="nav">
     ${grupos.map(([t, ls]) => `<div class="grp-t">${t}</div>${ls.map(link).join('')}`).join('')}
+    <div class="grp-t solo-pc">Ayuda</div>
+    <a href="#/guia" class="${h.startsWith('#/guia') ? 'activo' : ''} solo-pc" ${h.startsWith('#/guia') ? 'aria-current="page"' : ''}>${ICON.tareas}<span>Guía de uso</span></a>
     <a href="#/cuenta" class="${cuenta ? 'activo' : ''} solo-cel" ${cuenta ? 'aria-current="page"' : ''}>${ICON.cuenta}<span>Cuenta</span></a>
     <div class="me">
       <a class="av" href="#/cuenta" title="Mi cuenta">${esc(iniciales(u.name))}</a>
@@ -924,6 +926,7 @@ const RUTAS = [
   [/^#\/pendientes$/, vPendientes],
   [/^#\/admin$/, vAdmin],
   [/^#\/cuenta$/, vCuenta],
+  [/^#\/guia$/, vGuia],
   [/^#\/tareas$/, vTareas],
   [/^#\/tareas\/nueva$/, vTareaNueva],
   [/^#\/tarea\/(\d+)$/, vTarea]
@@ -3135,6 +3138,31 @@ async function compartirPDF({ blob, nombre }, texto = '') {
 
 /* ================================================================ vistas: cuenta */
 
+function vGuia() {
+  const jefe = esJefe();
+  return {
+    titulo: 'Guía de uso',
+    atras: '#/cuenta',
+    html: `
+      <section class="guia">
+        <h2>Relevar un local</h2>
+        <p><b>1.</b> En <b>Inicio</b> elegí el local y tocá <b>Relevar</b>.</p>
+        <p><b>2.</b> Recorré el checklist ítem por ítem: <b>cumple / no cumple</b>, con foto y comentario cuando haga falta. Las fotos se guardan en Drive.</p>
+        <p><b>3.</b> Al terminar, <b>Enviar</b>. Si no hay señal, se guarda en el celular y se envía solo cuando vuelve la conexión.</p>
+        <h2>El puntaje</h2>
+        <p>Cada relevamiento da un puntaje de 0 a 100: <b>90 o más, aprobado</b>; de 80 a 89, <b>observado</b>; de 51 a 79, <b>urgente</b>; 50 o menos, <b>crítico</b>.</p>
+        <h2>Tareas</h2>
+        <p>Lo que no cumple genera tareas para corregir, con responsable y fecha. En <b>Tareas</b> se ven las pendientes y se marcan como resueltas.</p>
+        ${jefe ? `<h2>Para jefes</h2>
+        <p><b>Informes:</b> los relevamientos nuevos de los supervisores, para leer y comentar.</p>
+        <p><b>Resumen:</b> cómo viene cada local mes a mes.</p>
+        <p><b>Administración:</b> locales, checklist (ítems y pesos) y, para administradores, la salud de la app.</p>` : ''}
+        <p class="sub" style="margin-top:14px">¿Dudas? Escribile a tu jefe o a Juan.</p>
+      </section>`,
+    montar() {}
+  };
+}
+
 function vCuenta() {
   const u = S.user;
   return {
@@ -3155,6 +3183,10 @@ function vCuenta() {
           <span class="menu-ico">${ICON.sync}</span>
           <span class="fila-txt"><strong>Actualizar datos</strong><small>${S.cat ? `${S.cat.stores.length} locales y ${S.cat.items.length} ítems, al ${fecha(S.cat.at)}` : 'Todavía no se descargaron'}</small></span>
         </button>
+        <a class="menu-fila" href="#/guia">
+          <span class="menu-ico">${ICON.tareas}</span>
+          <span class="fila-txt"><strong>Guía de uso</strong><small>Cómo relevar, el puntaje y las tareas</small></span>
+          <span class="flecha">${ICON.derecha}</span></a>
         <a class="menu-fila" href="${PORTAL}" aria-label="Volver al portal">
           <span class="menu-ico">${ICON.llave}</span>
           <span class="fila-txt"><strong>Mi cuenta y otras herramientas</strong><small>Clave y apps, en el portal de Herramientas</small></span>
@@ -3330,7 +3362,7 @@ function avisoMudanza(enCola, enBorrador) {
 /* ---- Aviso de versión nueva (igual en todas las herramientas): si mientras la app está abierta se publica una
    versión nueva, aparece abajo "Hay una versión nueva" con el botón Actualizar. Se revisa cada 5 minutos y al volver a la pestaña. ---- */
 (function avisoVersionNueva() {
-  const APP = 'Relevamientos', MODO = 'sw', BUILD = 'relevamientos-v29';   // BUILD = nombre de la versión de esta copia (el mismo que CACHE en sw.js)
+  const APP = 'Relevamientos', MODO = 'sw', BUILD = 'relevamientos-v30';   // BUILD = nombre de la versión de esta copia (el mismo que CACHE en sw.js)
   let mostrado = false, base = null;
   async function hayNueva() {
     if (MODO === 'v') {
