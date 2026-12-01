@@ -3330,7 +3330,7 @@ function avisoMudanza(enCola, enBorrador) {
 /* ---- Aviso de versión nueva (igual en todas las herramientas): si mientras la app está abierta se publica una
    versión nueva, aparece abajo "Hay una versión nueva" con el botón Actualizar. Se revisa cada 5 minutos y al volver a la pestaña. ---- */
 (function avisoVersionNueva() {
-  const APP = 'Relevamientos', MODO = 'sw', BUILD = 'relevamientos-v28';   // BUILD = nombre de la versión de esta copia (el mismo que CACHE en sw.js)
+  const APP = 'Relevamientos', MODO = 'sw', BUILD = 'relevamientos-v29';   // BUILD = nombre de la versión de esta copia (el mismo que CACHE en sw.js)
   let mostrado = false, base = null;
   async function hayNueva() {
     if (MODO === 'v') {
@@ -3450,7 +3450,9 @@ function iaHtml(g, { extras = [], porSociedad = null } = {}) {
   if (g.error) return `<div class="cfg"><p class="cfg-e">${cfgEsc(g.error)}</p></div>`;
   const p = g.pago || {};
   const hoy = new Date();
-  const meses = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - 5 + i, 1)).toISOString().slice(0, 7));
+  // Desde noviembre 2026 (cuando arrancó el gasto en IA) hasta este mes; como mucho los últimos 6
+  const IA_DESDE = '2026-11';
+  const meses = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - 5 + i, 1)).toISOString().slice(0, 7)).filter(m => m >= IA_DESDE);
   const apps = new Map();
   for (const h of p.historial || []) {
     const a = apps.get(h.app) || (apps.set(h.app, { nombre: h.app, esta: !!h.es_esta, meses: {} }), apps.get(h.app));
