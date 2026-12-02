@@ -12,7 +12,7 @@ const ACCESO_APP = 'relevamientos';
 const LOGIN_VIEJO = false;   // claves viejas apagadas (25/11): solo se entra desde el portal
 // Operativos con una sola app (supervisores, escaneo): sin botón para volver a Herramientas
 try { if (localStorage.getItem('herr_portal') === '0') document.head.insertAdjacentHTML('beforeend', '<style>[aria-label="Volver al portal"]{display:none!important}</style>'); } catch (e) { /* sin storage */ }
-const VERSION = '3.1.1';
+const VERSION = '3.1.2';
 
 /* ================================================================ mudanza de dominio
    La app pasó de juanluccianos.github.io a relevamientos.luccianos.com.ar.
@@ -3408,7 +3408,7 @@ function avisoMudanza(enCola, enBorrador) {
 /* ---- Aviso de versión nueva (igual en todas las herramientas): si mientras la app está abierta se publica una
    versión nueva, aparece abajo "Hay una versión nueva" con el botón Actualizar. Se revisa cada 5 minutos y al volver a la pestaña. ---- */
 (function avisoVersionNueva() {
-  const APP = 'Relevamientos', MODO = 'sw', BUILD = 'relevamientos-v30';   // BUILD = nombre de la versión de esta copia (el mismo que CACHE en sw.js)
+  const APP = 'Relevamientos', MODO = 'v', BUILD = '';   // BUILD = nombre de la versión de esta copia (el mismo que CACHE en sw.js)
   let mostrado = false, base = null;
   async function hayNueva() {
     if (MODO === 'v') {
@@ -3457,6 +3457,11 @@ function avisoMudanza(enCola, enBorrador) {
     d.querySelector('button').onclick = (e) => actualizar(e.currentTarget);
     document.body.appendChild(d);
   }
+  // El botón de actualizar de arriba también trae la versión nueva si la hay (nadie tiene que saber Ctrl+F5)
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('#b-actualizar, #v-refrescar');
+    if (b) hayNueva().then(n => { if (n) actualizar(document.createElement('button')); }).catch(() => null);
+  }, true);
   const revisar = () => { if (!mostrado && navigator.onLine !== false) hayNueva().then(n => { if (n) mostrar(); }).catch(() => null); };
   setTimeout(revisar, 4000);
   setInterval(revisar, 5 * 60e3);
