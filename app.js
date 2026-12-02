@@ -12,7 +12,7 @@ const ACCESO_APP = 'relevamientos';
 const LOGIN_VIEJO = false;   // claves viejas apagadas (25/11): solo se entra desde el portal
 // Operativos con una sola app (supervisores, escaneo): sin botón para volver a Herramientas
 try { if (localStorage.getItem('herr_portal') === '0') document.head.insertAdjacentHTML('beforeend', '<style>[aria-label="Volver al portal"]{display:none!important}</style>'); } catch (e) { /* sin storage */ }
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 
 /* ================================================================ mudanza de dominio
    La app pasó de juanluccianos.github.io a relevamientos.luccianos.com.ar.
@@ -206,6 +206,10 @@ const fmtPeso = n => Number(n).toLocaleString('es-AR', { minimumFractionDigits: 
 const fmtPts = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 1 });
 
 const ICON = {
+  libro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
+  luna: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  sol: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  refrescar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
   bandeja: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg>',
   inicio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>',
   locales: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/></svg>',
@@ -875,11 +879,12 @@ function nav() {
   return `<nav class="nav">
     ${grupos.map(([t, ls]) => `<div class="grp-t">${t}</div>${ls.map(link).join('')}`).join('')}
     <div class="grp-t solo-pc">Ayuda</div>
-    <a href="#/guia" class="${h.startsWith('#/guia') ? 'activo' : ''} solo-pc" ${h.startsWith('#/guia') ? 'aria-current="page"' : ''}>${ICON.tareas}<span>Guía de uso</span></a>
+    <a href="#/guia" class="${h.startsWith('#/guia') ? 'activo' : ''} solo-pc" ${h.startsWith('#/guia') ? 'aria-current="page"' : ''}>${ICON.libro}<span>Guía de uso</span></a>
     <a href="#/cuenta" class="${cuenta ? 'activo' : ''} solo-cel" ${cuenta ? 'aria-current="page"' : ''}>${ICON.cuenta}<span>Cuenta</span></a>
     <div class="me">
       <a class="av" href="#/cuenta" title="Mi cuenta">${esc(iniciales(u.name))}</a>
       <a class="who" href="#/cuenta"><b>${esc(u.name || '')}</b><small>${esc(ROL[u.role] || '')}</small></a>
+      <button type="button" class="ibtn" id="b-tema" title="Claro / oscuro" aria-label="Cambiar tema">${temaActual() === 'dark' ? ICON.sol : ICON.luna}</button>
       <a class="ibtn" href="${PORTAL}" title="Volver al portal" aria-label="Volver al portal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
     </div>
   </nav>`;
@@ -896,18 +901,50 @@ function pintar(v) {
           ? `<a class="top-btn" href="${v.atras}" aria-label="Volver">${ICON.atras}</a>`
           : logo('marca', 'negro')}
         <h1>${esc(v.titulo)}</h1>
-        <a class="top-btn" href="#/pendientes" aria-label="Relevamientos pendientes de enviar">${ICON.sync}<span class="badge" id="sync-badge" hidden></span></a>
+        <label class="buscar-g solo-pc">${ICON.buscar}<input id="buscar-global" type="search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar local, supervisor o tarea (Ctrl K)" title="Buscar local, supervisor o tarea (Ctrl K)"></label>
+        <span class="top-der"><button type="button" class="top-btn solo-pc" id="b-actualizar" title="Actualizar" aria-label="Actualizar">${ICON.refrescar}</button>
+        <a class="top-btn" href="#/pendientes" aria-label="Relevamientos pendientes de enviar" title="Pendientes de enviar">${ICON.sync}<span class="badge" id="sync-badge" hidden></span></a></span>
       </header>
-      <main class="vista">${v.html}</main>
+      <main class="vista"><div class="encabezado solo-pc"><div><h1>${esc(v.titulo)}</h1>${v.bajada ? `<p>${esc(v.bajada)}</p>` : ''}</div></div>${v.html}</main>
       ${nav()}`;
   }
-  if (!v.sinNav) colorBarra(null);
+  if (!v.sinNav) { colorBarra(null); montarMarco(); }
   window.scrollTo(0, 0);
   v.montar?.(app);
   actualizarBadge();
   pintarContador();
   actualizarContador();
 }
+
+// Tema claro / oscuro (el mismo interruptor y la misma clave que el resto de las Herramientas)
+function temaActual() {
+  let t = null; try { t = localStorage.getItem('relevamientos_tema'); } catch (e) { /* sin storage */ }
+  return t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+function aplicarTema(t) { document.documentElement.dataset.theme = t; }
+aplicarTema(temaActual());
+
+// Buscador de arriba (Ctrl K): en Locales y Tareas filtra la lista abierta; en el resto lleva a Locales con lo buscado
+function montarMarco() {
+  const bt = $('#b-tema');
+  if (bt) bt.onclick = () => { const t = temaActual() === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('relevamientos_tema', t); } catch (e) { /* sin storage */ } aplicarTema(t); bt.innerHTML = t === 'dark' ? ICON.sol : ICON.luna; };
+  const ba = $('#b-actualizar');
+  if (ba) ba.onclick = () => render();
+  const bg = $('#buscar-global');
+  if (!bg) return;
+  const enLista = () => /^#\/(locales|tareas)$/.test(location.hash) ? $('#q') : null;
+  let pend = null; try { pend = sessionStorage.getItem('rel_q'); sessionStorage.removeItem('rel_q'); } catch (e) { /* sin storage */ }
+  if (pend && enLista()) setTimeout(() => { const q = enLista(); if (q) { bg.value = pend; q.value = pend; q.dispatchEvent(new Event('input')); } }, 0);
+  bg.oninput = () => { const q = enLista(); if (q) { q.value = bg.value; q.dispatchEvent(new Event('input')); } };
+  bg.onkeydown = (e) => {
+    if (e.key !== 'Enter' || !bg.value.trim() || enLista()) return;
+    try { sessionStorage.setItem('rel_q', bg.value.trim()); } catch (er) { /* sin storage */ }
+    location.hash = '#/locales';
+  };
+}
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { const b = $('#buscar-global'); if (b && b.offsetParent) { e.preventDefault(); b.focus(); b.select(); } }
+});
 
 const cargando = () => $('#app .vista') ? ($('#app .vista').innerHTML = '<div class="cargando" aria-label="Cargando"></div>') : null;
 
@@ -1158,6 +1195,7 @@ async function vLocales() {
 
   return {
     titulo: 'Locales',
+    bajada: 'Puntaje de cada local en el mes y cómo viene respecto del relevamiento anterior.',
     html: `
       ${offline ? '<p class="sub" style="margin-bottom:12px">Sin conexión: mostrando lo último guardado. Tocá Relevar para cargar uno nuevo.</p>' : ''}
       <div class="buscador">
@@ -1865,10 +1903,11 @@ async function vInformes() {
     </a>`).join('');
   return {
     titulo: 'Informes',
+    bajada: 'Los relevamientos que mandan los supervisores, del más nuevo al más viejo. Los que todavía no abriste tienen un punto verde.',
     html: `
-      <p class="intro" style="margin:0 0 14px;color:var(--mute)">Los relevamientos que mandan los supervisores, del más nuevo al más viejo. Los que todavía no abriste tienen un punto verde.</p>
+      <p class="intro solo-cel" style="margin:0 0 14px;color:var(--mute)">Los relevamientos que mandan los supervisores, del más nuevo al más viejo. Los que todavía no abriste tienen un punto verde.</p>
       <div class="inf-filtros">
-        ${FILTROS_INF.map(([k, t]) => `<button type="button" class="inf-chip ${S.infVer === k ? 'activo' : ''}" data-ver="${k}">${t}${k === 'sin_ver' && d.sin_ver ? ` (${d.sin_ver})` : ''}</button>`).join('')}
+        ${FILTROS_INF.map(([k, t]) => `<button type="button" class="inf-chip ${S.infVer === k ? 'activo' : ''}" data-ver="${k}">${t}${k === 'sin_ver' && d.sin_ver ? ` <b>${d.sin_ver}</b>` : ''}</button>`).join('')}
         <select class="inf-sup" id="inf-sup" aria-label="Supervisor">
           <option value="">Todos los supervisores</option>
           ${d.supervisores.map(u => `<option value="${u.id}" ${String(S.infSup || '') === String(u.id) ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}
@@ -1901,6 +1940,7 @@ async function vResumen() {
 
   return {
     titulo: jefe ? 'Resumen' : 'Mi resumen',
+    bajada: jefe ? 'Cómo vienen los locales en el mes: avance, puntajes y los que más bajaron.' : 'Cómo vienen tus locales en el mes.',
     html: `
       ${jefe ? '' : '<p class="sub" style="margin:0 0 12px">Solo tus locales asignados.</p>'}
       <div class="periodo">
@@ -2122,6 +2162,7 @@ async function vAdmin() {
 
   return {
     titulo: 'Administración',
+    bajada: 'Supervisores, locales, checklist y conexiones.',
     atras: '#/cuenta',
     html: `
       <div class="tabs" role="tablist">
@@ -2684,6 +2725,7 @@ async function vTareas() {
 
   return {
     titulo: 'Tareas',
+    bajada: 'Lo que quedó para corregir en cada local, con su plazo.',
     html: `
       ${esJefe() ? `<a class="btn primario ancho" href="#/tareas/nueva" style="margin-bottom:16px">${ICON.mas}Nueva tarea</a>` : ''}
       <div class="buscador">
@@ -3166,14 +3208,18 @@ function vGuia() {
 function vCuenta() {
   const u = S.user;
   return {
-    titulo: 'Cuenta',
+    titulo: 'Mi cuenta',
+    bajada: `${u.email || ''} · ${ROL[u.role] || ''}`,
     html: `
-      <section class="perfil">
+      <div class="cuenta-pc solo-pc"><h2>Usuario y contraseña</h2>
+        <p>Usás el mismo usuario en todas las herramientas de Lucciano's. La contraseña y los permisos se manejan desde el portal.</p>
+        <a class="btn-negro" href="${PORTAL}">Ir al portal</a></div>
+      <section class="perfil solo-cel">
         <span class="avatar grande r-${u.role}">${esc(iniciales(u.name))}</span>
         <div><h2>${esc(u.name)}</h2><p>${esc(u.email)}</p><span class="rol-chip r-${u.role}">${ROL[u.role]}</span></div>
       </section>
 
-      <div class="menu">
+      <div class="menu solo-cel">
         ${esJefe() ? `
         <a class="menu-fila" href="#/admin">
           <span class="menu-ico">${ICON.admin}</span>
@@ -3184,7 +3230,7 @@ function vCuenta() {
           <span class="fila-txt"><strong>Actualizar datos</strong><small>${S.cat ? `${S.cat.stores.length} locales y ${S.cat.items.length} ítems, al ${fecha(S.cat.at)}` : 'Todavía no se descargaron'}</small></span>
         </button>
         <a class="menu-fila" href="#/guia">
-          <span class="menu-ico">${ICON.tareas}</span>
+          <span class="menu-ico">${ICON.libro}</span>
           <span class="fila-txt"><strong>Guía de uso</strong><small>Cómo relevar, el puntaje y las tareas</small></span>
           <span class="flecha">${ICON.derecha}</span></a>
         <a class="menu-fila" href="${PORTAL}" aria-label="Volver al portal">

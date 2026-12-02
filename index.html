@@ -889,6 +889,77 @@ a.fila:hover, .fila-link:hover, .sel-fila:hover, .adm-fila:hover, .menu-fila:hov
 .guia h2 { font: 700 16px var(--font-d, inherit); margin: 18px 0 6px; }
 .guia h2:first-child { margin-top: 0; }
 .guia p { margin: 0 0 8px; line-height: 1.55; }
+
+/* =============================================================================
+   3.1.0 — Mismo marco que el resto de las Herramientas: título grande con su bajada,
+   buscador arriba (Ctrl K), ancho completo, listas en un solo recuadro, filtros como
+   en Facturas, íconos iguales y modo oscuro.
+   ============================================================================= */
+.solo-pc { display: none !important; }
+.encabezado { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.encabezado h1 { margin: 0; font: 800 28px/1.15 var(--font-d); letter-spacing: -.6px; color: var(--ink); }
+.encabezado p { margin: 5px 0 0; color: var(--soft); max-width: 70ch; font-size: 15px; }
+.buscar-g { display: flex; align-items: center; gap: 8px; margin-left: auto; width: min(340px, 40vw); padding: 0 10px; background: var(--white); border: 1px solid var(--line); border-radius: var(--r-s); color: var(--soft); }
+.buscar-g svg { width: 16px; height: 16px; flex: none; }
+.buscar-g input { border: 0 !important; outline: 0; background: none !important; box-shadow: none !important; padding: 8px 0; font-size: 13.5px; width: 100%; min-height: 0; }
+.top-der { display: inline-flex; align-items: center; gap: 4px; }
+/* Filtros: como "Para revisar" de Facturas (número en una pastillita) */
+.inf-chip b, .chip b { font-size: 12px; padding: 0 7px; margin-left: 4px; border-radius: 999px; background: var(--paper-2); color: var(--ink); }
+.inf-chip.activo b, .chip.activo b { background: rgba(246,245,242,.2); color: var(--white); }
+.inf-chip { height: auto !important; padding: 7px 14px !important; font-size: 13.5px !important; }
+.inf-sup { width: auto !important; min-width: 220px; height: 38px !important; }
+@media (min-width: 861px) { .top-der a[href="#/pendientes"]:has(.badge[hidden]) { display: none; } }
+/* Informes: una sola lista en un recuadro, como las bandejas de las otras apps */
+.inf-lista { gap: 0 !important; background: var(--white); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: clip; }
+.inf-lista > .vacio { padding: 24px; }
+.inf-card { border-radius: 0 !important; box-shadow: none !important; border-bottom: 1px solid var(--line); background: transparent !important; transition: background .12s; }
+.inf-card:last-child { border-bottom: 0; }
+.inf-card:hover { background: var(--paper) !important; }
+.inf-txt b { font: 600 15px var(--font-b) !important; }
+@media (min-width: 861px) {
+  .solo-pc { display: flex !important; }
+  .encabezado.solo-pc { display: flex !important; }
+  .solo-cel { display: none !important; }
+  .vista { max-width: 1440px; padding: 28px 32px 64px; }
+  .top { display: flex !important; align-items: center; gap: 14px; padding: 0 32px !important; height: var(--top-h); }
+  .top h1 { flex: 0 1 auto; text-align: left !important; font-size: 13.5px !important; font-weight: 600; min-width: 0; }
+  .top .marca, .top .top-btn[aria-label="Volver"] { display: none; }
+  .top-btn { width: 36px; height: 36px; }
+  .top-btn svg { width: 18px !important; height: 18px !important; }
+  .nav .me .ibtn, .nav .me button.ibtn { flex: none; width: 34px; height: 34px; border-radius: 8px; display: grid !important; place-items: center; color: var(--soft); background: none; border: 0; padding: 0; cursor: pointer; }
+  .nav .me .ibtn:hover { background: var(--side-hover); color: var(--ink); }
+  .nav .me .ibtn svg { width: 18px; height: 18px; }
+}
+@media (max-width: 860px) { .encabezado.solo-pc, .buscar-g { display: none !important; } }
+.cuenta-pc { flex-direction: column; align-items: flex-start; max-width: 560px; background: var(--white); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 18px 20px; }
+.cuenta-pc h2 { margin: 0 0 12px; font: 700 17px var(--font-d); }
+.cuenta-pc p { margin: 0 0 14px; color: var(--soft); }
+.btn-negro { display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 8px; background: var(--ink); color: var(--paper); font-weight: 600; font-size: 14px; text-decoration: none; }
+.menu.solo-cel { display: block; } @media (min-width: 861px) { .menu.solo-cel, .perfil.solo-cel { display: none !important; } }
+
+/* ---- Modo oscuro (mismos colores que Facturas, Costos, Gastos…) */
+:root[data-theme="dark"] {
+  --ink: #f2f1ec; --ink-2: #ebeae5; --soft: #9c9a92; --mute: #8a877e;
+  --paper: #111213; --paper-2: #202124; --white: #18191b; --line: #2a2b2f; --line-strong: #3a3c41;
+  --side: #141516; --side-hover: #1f2023;
+  --accent: #8fc25a; --accent-ink: #a3d16f; --accent-soft: #223018; --accent-hover: #9bcb67;
+  --aprobado: #52c483; --critico: #f2776c;
+  --shadow: 0 1px 2px rgba(0,0,0,.4); --sh-2: 0 16px 40px rgba(0,0,0,.6);
+  color-scheme: dark;
+}
+:root[data-theme="dark"] body { background: var(--paper); color: var(--ink-2); }
+:root[data-theme="dark"] .nav { background: rgba(24,25,27,.94); }
+:root[data-theme="dark"] .nav::before, :root[data-theme="dark"] .marca img, :root[data-theme="dark"] .tb-logo { filter: invert(1); }
+:root[data-theme="dark"] .nav .me .av { background: var(--ink); color: #111213; }
+:root[data-theme="dark"] .btn.primario, :root[data-theme="dark"] .chip.activo, :root[data-theme="dark"] .inf-chip.activo { color: #111213; }
+:root[data-theme="dark"] .inf-tag.rojo, :root[data-theme="dark"] .hero .chip-escala.critico, :root[data-theme="dark"] .chip-tarea.vencida { background: #3a1c1a; }
+:root[data-theme="dark"] .hero .chip-escala.aprobado, :root[data-theme="dark"] .chip-tarea.cerrada { background: #15291e; }
+:root[data-theme="dark"] .hero .chip-escala.observado, :root[data-theme="dark"] .chip-tarea.hoy { background: #33260f; }
+:root[data-theme="dark"] .hero .chip-escala.urgente { background: #3a2414; }
+:root[data-theme="dark"] { --observado: #f0a94a; --urgente: #ff9357; }
+:root[data-theme="dark"] .chip-escala.aprobado { background: #15291e; } :root[data-theme="dark"] .chip-escala.observado { background: #33260f; }
+:root[data-theme="dark"] .chip-escala.urgente { background: #3a2414; } :root[data-theme="dark"] .chip-escala.critico { background: #3a1c1a; }
+@media (min-width: 861px) { :root[data-theme="dark"] .nav { background: var(--side); } }
 </style>
 </head>
 <body>
