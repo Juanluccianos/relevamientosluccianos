@@ -12,7 +12,7 @@ const ACCESO_APP = 'relevamientos';
 const LOGIN_VIEJO = false;   // claves viejas apagadas (25/11): solo se entra desde el portal
 // Operativos con una sola app (supervisores, escaneo): sin botón para volver a Herramientas
 try { if (localStorage.getItem('herr_portal') === '0') document.head.insertAdjacentHTML('beforeend', '<style>[aria-label="Volver al portal"]{display:none!important}</style>'); } catch (e) { /* sin storage */ }
-const VERSION = '3.1.0';
+const VERSION = '3.1.1';
 
 /* ================================================================ mudanza de dominio
    La app pasó de juanluccianos.github.io a relevamientos.luccianos.com.ar.
@@ -214,7 +214,7 @@ const ICON = {
   inicio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>',
   locales: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M10 20v-6h4v6"/></svg>',
   resumen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
-  admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 1.2 14H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 2.6 7a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 7 2.6 1.7 1.7 0 0 0 8 1.1V1a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V7a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   cuenta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
   sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>',
   atras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
@@ -861,7 +861,7 @@ function nav() {
     ['Análisis', [L('#/resumen', 'Resumen', ICON.resumen, h.startsWith('#/resumen'))]],
     ['Datos', [
       L('#/locales', 'Locales', ICON.locales, h.startsWith('#/locales') || h.startsWith('#/local/')),
-      L('#/admin', 'Administración', ICON.admin, h.startsWith('#/admin'), '', 'solo-pc')]]
+      L('#/admin', 'Configuración', ICON.admin, h.startsWith('#/admin'), '', 'solo-pc')]]
   ] : [
     ['Trabajo', [
       L('#/', 'Inicio', ICON.inicio, inicio),
@@ -2161,12 +2161,12 @@ async function vAdmin() {
   const v = await vistas[tab]();
 
   return {
-    titulo: 'Administración',
-    bajada: 'Supervisores, locales, checklist y conexiones.',
+    titulo: 'Configuración',
+    bajada: 'Alta de locales, checklist (ítems y pesos), historial de Linkup y estado de las conexiones. Los usuarios se manejan en el portal.',
     atras: '#/cuenta',
     html: `
       <div class="tabs" role="tablist">
-        ${[['locales', 'Locales', ICON.locales], ['checklist', 'Checklist', ICON.tareas], ...(esAdm ? [['salud', 'Salud', ICON.nube]] : [])].map(([k, t, i]) =>
+        ${[['locales', 'Alta de locales', ICON.locales], ['checklist', 'Checklist', ICON.tareas], ...(esAdm ? [['salud', 'Salud', ICON.nube]] : [])].map(([k, t, i]) =>
           `<button role="tab" data-tab="${k}" class="${tab === k ? 'activo' : ''}" aria-selected="${tab === k}">${i}<span>${t}</span></button>`).join('')}
       </div>
       ${v.html}
@@ -3198,7 +3198,7 @@ function vGuia() {
         ${jefe ? `<h2>Para jefes</h2>
         <p><b>Informes:</b> los relevamientos nuevos de los supervisores, para leer y comentar.</p>
         <p><b>Resumen:</b> cómo viene cada local mes a mes.</p>
-        <p><b>Administración:</b> locales, checklist (ítems y pesos) y, para administradores, la salud de la app.</p>` : ''}
+        <p><b>Configuración:</b> alta de locales, checklist (ítems y pesos) y, para administradores, la salud de la app.</p>` : ''}
         <p class="sub" style="margin-top:14px">¿Dudas? Escribile a tu jefe o a Juan.</p>
       </section>`,
     montar() {}
@@ -3223,7 +3223,7 @@ function vCuenta() {
         ${esJefe() ? `
         <a class="menu-fila" href="#/admin">
           <span class="menu-ico">${ICON.admin}</span>
-          <span class="fila-txt"><strong>Administración</strong><small>Usuarios, locales y checklist</small></span>
+          <span class="fila-txt"><strong>Configuración</strong><small>Locales, checklist y conexiones</small></span>
           <span class="flecha">${ICON.derecha}</span></a>` : ''}
         <button class="menu-fila" id="act">
           <span class="menu-ico">${ICON.sync}</span>
