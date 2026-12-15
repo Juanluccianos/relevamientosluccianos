@@ -109,7 +109,7 @@ function pantallaAcceso({ titulo, intro, form, link }) {
           <span>${ICON.locales}Elegís el local</span>
           <span>${ICON.check}Completás el checklist</span>
           <span>${ICON.camara}Sacás las fotos</span>
-          <span>${ICON.sync}Se envía solo</span>
+          <span>${ICON.sync}Se envía automáticamente</span>
         </div>
       </div>
       <div class="acceso-form">
@@ -798,8 +798,8 @@ async function pantallaEnvio(reg) {
   const faltan = quedo.fotos.filter(f => !f.subida).length;
   $('#env-tit', fondo).textContent = quedo.subido ? 'Las respuestas llegaron' : 'Quedó guardado en el celular';
   $('#env-sub', fondo).textContent = quedo.subido
-    ? `Faltan subir ${faltan} ${faltan === 1 ? 'archivo' : 'archivos'}. Se suben solos cuando haya mejor señal, con la app abierta.`
-    : 'No se perdió nada. Se manda solo cuando vuelva la señal, con la app abierta.';
+    ? `Faltan subir ${faltan} ${faltan === 1 ? 'archivo' : 'archivos'}. Se suben automáticamente cuando haya mejor señal, con la app abierta.`
+    : 'No se perdió nada. Se envía automáticamente cuando vuelva la señal, con la app abierta.';
   $('#env-txt', fondo).textContent = navigator.onLine ? (quedo.error || '') : 'Sin conexión';
   btns.innerHTML = `${navigator.onLine ? `<button class="btn primario ancho" id="env-otra">${ICON.sync}Probar de nuevo</button>` : ''}
     ${quedo.subido ? `<button class="btn ancho" id="env-ver">Ver informe</button>` : ''}
@@ -1146,7 +1146,7 @@ async function vInicio() {
       </section>
       ${await avisosBorradores()}
       ${locales.length === 0 ? `
-        <div class="vacio"><p>Todavía no tenés locales asignados. Pedile al administrador que te los asigne, o buscá cualquier local en la pestaña Locales.</p>
+        <div class="vacio"><p>Todavía no tenés locales asignados. Solicitá al administrador que te los asigne, o buscá cualquier local en la pestaña Locales.</p>
         <a class="btn" href="#/locales">Ver todos los locales</a></div>` : ''}
       ${pend.length ? `<div class="bloque"><h2>Para relevar este mes</h2><div class="lista">${pend.map(l => filaLocal(l, true)).join('')}</div></div>` : ''}
       ${listos.length ? `<div class="bloque"><h2>Ya relevados</h2><div class="lista">${listos.map(l => filaLocal(l, true)).join('')}</div></div>` : ''}`
@@ -1710,7 +1710,7 @@ async function vPendientes() {
     html: `
       ${!cola.length && !borr.length ? `<div class="vacio"><span class="vacio-ico">${ICON.check}</span><p>Está todo enviado.</p><a class="btn" href="#/">Ir al inicio</a></div>` : ''}
       ${cola.length ? `
-        <p class="sub" style="margin:0 0 12px">Se envían solos cuando hay señal y la app está abierta. Si tenés señal, podés forzarlo con el botón.</p>
+        <p class="sub" style="margin:0 0 12px">Se envían automáticamente cuando hay señal y la app está abierta. Si tenés señal, podés forzarlo con el botón.</p>
         <div class="lista">${cola.map(r => `<div class="fila">
             ${anillo(r.score)}
             <span class="fila-txt"><strong>${esc(nombreLocal(r.store_id))}</strong>
@@ -3192,7 +3192,7 @@ function vGuia() {
         <h2>Relevar un local</h2>
         <p><b>1.</b> En <b>Inicio</b> elegí el local y tocá <b>Relevar</b>.</p>
         <p><b>2.</b> Recorré el checklist ítem por ítem: <b>cumple / no cumple</b>, con foto y comentario cuando haga falta. Las fotos se guardan en Drive.</p>
-        <p><b>3.</b> Al terminar, <b>Enviar</b>. Si no hay señal, se guarda en el celular y se envía solo cuando vuelve la conexión.</p>
+        <p><b>3.</b> Al terminar, <b>Enviar</b>. Si no hay señal, se guarda en el celular y se envía automáticamente cuando vuelve la conexión.</p>
         <h2>El puntaje</h2>
         <p>Cada relevamiento da un puntaje de 0 a 100: <b>90 o más, aprobado</b>; de 80 a 89, <b>observado</b>; de 51 a 79, <b>urgente</b>; 50 o menos, <b>crítico</b>.</p>
         <h2>Tareas</h2>
@@ -3201,7 +3201,7 @@ function vGuia() {
         <p><b>Informes:</b> los relevamientos nuevos de los supervisores, para leer y comentar.</p>
         <p><b>Resumen:</b> cómo viene cada local mes a mes.</p>
         <p><b>Configuración:</b> alta de locales, checklist (ítems y pesos) y, para administradores, la salud de la app.</p>` : ''}
-        <p class="sub" style="margin-top:14px">¿Dudas? Escribile a tu jefe o a Juan.</p>
+        <p class="sub" style="margin-top:14px">Consultas: tu responsable directo o contabilidad (contabilidad@luccianos.com.ar).</p>
       </section>`,
     montar() {}
   };
@@ -3368,7 +3368,7 @@ function avisoMudanza(enCola, enBorrador) {
   if (enBorrador) partes.push(`${enBorrador} borrador${enBorrador === 1 ? '' : 'es'} sin terminar`);
   el.innerHTML = `La app se muda a una dirección nueva. Antes tenés que resolver lo que quedó en este celular: ` +
     `<strong>${partes.join(' y ')}</strong>. ` +
-    (enCola ? 'Se envían solos cuando hay señal. ' : '') +
+    (enCola ? 'Se envían automáticamente cuando hay señal. ' : '') +
     (enBorrador && !enCola ? `<button id="mudar-igual" style="margin-left:6px;padding:4px 10px;border:1px solid #111;border-radius:6px;background:#fff;color:#111;font:inherit">Mudarme igual</button>` : '');
   const btn = document.getElementById('mudar-igual');
   if (btn) btn.onclick = () => {
