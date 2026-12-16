@@ -2801,9 +2801,13 @@ async function vTarea(id) {
         ${esJefe() ? `<button class="btn ancho fantasma" id="reabrir" style="margin-top:10px">Reabrir la tarea</button>` : ''}
       </div>`}`,
     montar() {
+      // 3.1.2.4: la estrella cambia al instante; se guarda por detrás y vuelve atrás si falla
       $('#estrella').onclick = async () => {
-        try { await post(`/api/tareas/${t.id}`, { destacada: !t.starred }, 'PUT'); render(); }
-        catch (err) { toast(err.message); }
+        const b = $('#estrella'), nuevo = !t.starred;
+        const pinta = (v) => { t.starred = v; b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v)); b.innerHTML = `${ICON.estrella}${v ? 'Destacada' : 'Destacar'}`; };
+        pinta(nuevo);
+        try { await post(`/api/tareas/${t.id}`, { destacada: nuevo }, 'PUT'); }
+        catch (err) { pinta(!nuevo); toast('No se guardó: ' + err.message); }
       };
       const f = $('#foto');
       if (f) f.onchange = async ev => {
